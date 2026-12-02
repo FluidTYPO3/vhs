@@ -9,6 +9,8 @@ namespace FluidTYPO3\Vhs\ViewHelpers\Render;
  */
 
 use FluidTYPO3\Vhs\Utility\RequestResolver;
+use FluidTYPO3\Vhs\Utility\VersionUtility;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -82,9 +84,14 @@ class TemplateViewHelper extends AbstractRenderViewHelper
 
         $file = GeneralUtility::getFileAbsFileName((string) $file);
         $view = static::getPreparedView();
+        $request = RequestResolver::resolveRequestFromRenderingContext($this->renderingContext);
         if (method_exists($view, 'setRequest')) {
-            $view->setRequest(RequestResolver::resolveRequestFromRenderingContext($this->renderingContext));
+            $view->setRequest($request);
         }
+        if (VersionUtility::isCoreAtLeast13()) {
+            $view->getRenderingContext()->setAttribute(ServerRequestInterface::class, $request);
+        }
+
         $view->getRenderingContext()->getTemplatePaths()->setTemplatePathAndFilename($file);
         if (is_array($this->arguments['variables'])) {
             $view->assignMultiple($this->arguments['variables']);
