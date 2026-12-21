@@ -184,22 +184,22 @@ abstract class AbstractImageViewHelper extends AbstractMediaViewHelper
                 '.' .
                 $originalExtension;
             $destinationFilepath = GeneralUtility::getFileAbsFileName($destinationFilename);
-            $transparency = '';
-            if ($this->hasArgument('transparencyColor')) {
-                /** @var string $transparencyColor */
-                $transparencyColor = $this->arguments['transparencyColor'];
-                $transparencyColor = str_replace('#', '', $transparencyColor);
-                $transparency = ' -transparent \'#' . $transparencyColor . '\'';
-            }
             if (!file_exists($destinationFilepath)) {
+                $transparency = '';
+                if ($this->hasArgument('transparencyColor')) {
+                    /** @var string $transparencyColor */
+                    $transparencyColor = $this->arguments['transparencyColor'];
+                    $transparencyColor = str_replace('#', '', $transparencyColor);
+                    $transparency = ' -transparent ' . CommandUtility::escapeShellArgument('#' . $transparencyColor);
+                }
                 $arguments = sprintf(
-                    '%s -background \'#%s\'%s -gravity center -extent %dx%d %s',
-                    $originalFilename,
-                    $canvasColor,
+                    '%s -background %s%s -gravity center -extent %dx%d %s',
+                    CommandUtility::escapeShellArgument($originalFilename),
+                    CommandUtility::escapeShellArgument('#' . $canvasColor),
                     $transparency,
                     $canvasWidth,
                     $canvasHeight,
-                    $destinationFilepath
+                    CommandUtility::escapeShellArgument($destinationFilepath)
                 );
                 $command = CommandUtility::imageMagickCommand('convert', $arguments);
                 CommandUtility::exec($command);
