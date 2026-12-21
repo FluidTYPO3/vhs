@@ -70,12 +70,11 @@ class PdfThumbnailViewHelper extends ImageViewHelper
         if (!file_exists($src)) {
             return '';
         }
-        /** @var int $density */
-        $density = $this->arguments['density'];
-        /** @var int $rotate */
-        $rotate = $this->arguments['rotate'];
-        /** @var int $page */
-        $page = $this->arguments['page'];
+        /** @var array{density: int|string|null, rotate: int|string|null, page: int|string|null} $viewHelperArguments */
+        $viewHelperArguments = $this->arguments;
+        $density = (int) $viewHelperArguments['density'];
+        $rotate = (int) $viewHelperArguments['rotate'];
+        $page = (int) $viewHelperArguments['page'];
         /** @var string|null $background */
         $background = $this->arguments['background'];
         $forceOverwrite = (bool) $this->arguments['forceOverwrite'];
@@ -100,18 +99,18 @@ class PdfThumbnailViewHelper extends ImageViewHelper
             . '.png'
         );
         if (!file_exists($path) || $forceOverwrite) {
-            $arguments = '-colorspace ' . $colorspace;
-            if (0 < (int) $density) {
+            $arguments = '-colorspace ' . CommandUtility::escapeShellArgument((string) $colorspace);
+            if ($density > 0) {
                 $arguments .= ' -density ' . $density;
             }
-            if (0 !== (int) $rotate) {
+            if ($rotate !== 0) {
                 $arguments .= ' -rotate ' . $rotate;
             }
-            $arguments .= ' "' . $src . '"[' . $pageArgument . ']';
+            $arguments .= ' ' . CommandUtility::escapeShellArgument($src . '[' . $pageArgument . ']');
             if (null !== $background) {
-                $arguments .= ' -background "' . $background . '" -flatten';
+                $arguments .= ' -background ' . CommandUtility::escapeShellArgument((string) $background) . ' -flatten';
             }
-            $arguments .= ' "' . $path . '"';
+            $arguments .= ' ' . CommandUtility::escapeShellArgument($path);
             $command = CommandUtility::imageMagickCommand('convert', $arguments);
             CommandUtility::exec($command);
         }
