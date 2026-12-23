@@ -97,6 +97,8 @@ class TryViewHelper extends AbstractConditionViewHelper
     {
         try {
             $content = $this->renderChildren();
+        } catch (\Error $error) {
+            $content = $this->renderThenChild();
         } catch (\Exception $error) {
             $this->renderingContext->getVariableProvider()->add('exception', $error);
             $content = $this->renderElseChild();
