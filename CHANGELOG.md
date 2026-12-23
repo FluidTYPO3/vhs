@@ -1,7 +1,8 @@
-Latest release: 8.0.2 (2026/12/23 12:30:04)
+Latest release: 8.0.3 (2026/12/23 13:09:46)
 
 All previous release change logs:
 
+* [8.0.3 (2026/12/23)](Documentation/Changelog/8.0.3.md) [Full list of changes](https://github.com/FluidTYPO3/vhs/compare/8.0.2...8.0.3)
 * [8.0.2 (2026/12/23)](Documentation/Changelog/8.0.2.md) [Full list of changes](https://github.com/FluidTYPO3/vhs/compare/8.0.1...8.0.2)
 * [8.0.1 (2026/12/21)](Documentation/Changelog/8.0.1.md) [Full list of changes](https://github.com/FluidTYPO3/vhs/compare/8.0.0...8.0.1)
 * [8.0.0 (2026/07/23)](Documentation/Changelog/8.0.0.md) [Full list of changes](https://github.com/FluidTYPO3/vhs/compare/7.2.1...8.0.0)
