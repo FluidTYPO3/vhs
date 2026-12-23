@@ -11,6 +11,8 @@ namespace FluidTYPO3\Vhs\ViewHelpers\Page\Header;
 use FluidTYPO3\Vhs\Core\ViewHelper\AbstractViewHelper;
 use FluidTYPO3\Vhs\Traits\PageRendererTrait;
 use FluidTYPO3\Vhs\Utility\ContextUtility;
+use FluidTYPO3\Vhs\Utility\RequestResolver;
+use FluidTYPO3\Vhs\Utility\VersionUtility;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
 /**
@@ -57,7 +59,13 @@ class TitleViewHelper extends AbstractViewHelper
             false,
             ' '
         );
-        $this->registerArgument('setIndexedDocTitle', 'boolean', 'Set indexed doc title to title', false, false);
+        $this->registerArgument(
+            'setIndexedDocTitle',
+            'boolean',
+            'Legacy indexed title override. Deprecated on current TYPO3 versions. Requires TSFE indexedDocTitle.',
+            false,
+            false
+        );
     }
 
     /**
@@ -79,8 +87,22 @@ class TitleViewHelper extends AbstractViewHelper
         $whitespace = $arguments['whitespaceString'];
         $title = trim((string) preg_replace('/\s+/u', $whitespace, $title), $whitespace);
         static::getPageRenderer()->setTitle($title);
-        if ($arguments['setIndexedDocTitle']) {
-            $GLOBALS['TSFE']->indexedDocTitle = $title;
+        if (!$arguments['setIndexedDocTitle']) {
+            return;
         }
+
+        if (VersionUtility::isCoreBelow14()) {
+            $controller = RequestResolver::getTypoScriptFrontendController();
+            if ($controller !== null && property_exists($controller, 'indexedDocTitle')) {
+                $controller->indexedDocTitle = $title;
+                return;
+            }
+        }
+
+        trigger_error(
+            'The setIndexedDocTitle argument of v:page.header.title is deprecated on this TYPO3 installation. '
+            . 'Use the TYPO3 Page Title API to set the title used for indexing.',
+            E_USER_DEPRECATED
+        );
     }
 }

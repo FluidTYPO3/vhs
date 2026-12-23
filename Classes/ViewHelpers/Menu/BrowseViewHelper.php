@@ -8,6 +8,8 @@ namespace FluidTYPO3\Vhs\ViewHelpers\Menu;
  * LICENSE.md file that was distributed with this source code.
  */
 
+use FluidTYPO3\Vhs\Utility\RequestResolver;
+
 /**
  * ### Page: Browse Menu ViewHelper
  *
@@ -73,12 +75,16 @@ class BrowseViewHelper extends AbstractMenuViewHelper
 
     public function render(): string
     {
-        $defaultUid = $GLOBALS['TSFE']->id;
+        $defaultUid = RequestResolver::getPageUid();
+        /** @var int|null $pageUidArgument */
+        $pageUidArgument = $this->arguments['pageUid'];
+        /** @var int|null $currentPageUidArgument */
+        $currentPageUidArgument = $this->arguments['currentPageUid'];
         $showAccessProtected = (bool) $this->arguments['showAccessProtected'];
-        $pageUid = (int) (null !== $this->arguments['pageUid'] ? $this->arguments['pageUid'] : $defaultUid);
-        $currentUid = (int) ($this->arguments['currentPageUid'] ?: $defaultUid);
+        $pageUid = (int) (null !== $pageUidArgument ? $pageUidArgument : $defaultUid);
+        $currentUid = (int) ($currentPageUidArgument ?: $defaultUid);
         $currentPage = $this->pageService->getPage($currentUid, $showAccessProtected);
-        $parentUid = (int) (null !== $this->arguments['pageUid'] ? $pageUid : ($currentPage['pid'] ?? 0));
+        $parentUid = (int) (null !== $pageUidArgument ? $pageUid : ($currentPage['pid'] ?? 0));
         $parentPage = $this->pageService->getPage($parentUid, $showAccessProtected);
         $menuData = $this->getMenu($parentUid);
         if (empty($menuData)) {

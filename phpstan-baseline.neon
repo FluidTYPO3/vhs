@@ -1,6 +1,10 @@
 parameters:
     ignoreErrors:
         -
+            message: "#^Call to an undefined method TYPO3\\\\CMS\\\\Core\\\\TypoScript\\\\FrontendTypoScript\\:\\:getConfigArray\\(\\)\\.$#"
+            count: 1
+            path: Classes/ViewHelpers/Page/Header/CanonicalViewHelper.php
+        -
             message: "#^Method TYPO3\\\\CMS\\\\Core\\\\Resource\\\\FileRepository\\:\\:findByRelation\\(\\) invoked with 4 parameters, 3 required\\.$#"
             count: 1
             path: Classes/Proxy/FileRepositoryProxy.php

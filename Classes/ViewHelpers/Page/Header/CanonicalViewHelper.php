@@ -12,8 +12,12 @@ use FluidTYPO3\Vhs\Traits\PageRendererTrait;
 use FluidTYPO3\Vhs\Traits\TagViewHelperCompatibility;
 use FluidTYPO3\Vhs\Utility\ContextUtility;
 use FluidTYPO3\Vhs\Utility\RequestResolver;
+use FluidTYPO3\Vhs\Utility\VersionUtility;
+use GuzzleHttp\Psr7\UriResolver;
+use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Mvc\Web\Routing\UriBuilder;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 
 /**
@@ -59,7 +63,7 @@ class CanonicalViewHelper extends AbstractTagBasedViewHelper
         $pageUid = $this->arguments['pageUid'];
         $pageUid = (int) $pageUid;
         if (0 === $pageUid) {
-            $pageUid = $GLOBALS['TSFE']->id;
+            $pageUid = RequestResolver::getPageUid();
         }
 
         /** @var string $queryStringMethod */
@@ -71,36 +75,42 @@ class CanonicalViewHelper extends AbstractTagBasedViewHelper
             );
         }
 
-        /** @var UriBuilder $uriBuilder */
-        $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-        $uriBuilder->setRequest(RequestResolver::resolveRequestFromRenderingContext($this->renderingContext));
-
-        $uriBuilder = $uriBuilder->reset()
-            ->setTargetPageUid($pageUid)
-            ->setCreateAbsoluteUri(true)
-            ->setAddQueryString(true)
-            ->setArgumentsToBeExcludedFromQueryString(['id']);
-        if (method_exists($uriBuilder, 'setAddQueryStringMethod')) {
-            $uriBuilder->setAddQueryStringMethod($queryStringMethod);
-        }
-        if (method_exists($uriBuilder, 'setUseCacheHash')) {
-            $uriBuilder->setUseCacheHash(true);
+        $request = RequestResolver::resolveRequestFromRenderingContext($this->renderingContext);
+        $contentObject = $request->getAttribute('currentContentObject');
+        if (!$contentObject instanceof ContentObjectRenderer) {
+            /** @var ContentObjectRenderer $contentObject */
+            $contentObject = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+            $contentObject->setRequest($request);
         }
 
-        $uri = $uriBuilder->build();
+        $uri = $contentObject->typoLink_URL([
+            'parameter' => $pageUid,
+            'forceAbsoluteUrl' => true,
+            'addQueryString' => true,
+            'addQueryString.' => ['exclude' => 'id'],
+        ]);
 
         if (empty($uri)) {
             return '';
         }
 
-        $uri = $GLOBALS['TSFE']->baseUrlWrap($uri);
+        $uri = (string) UriResolver::resolve($request->getUri(), new Uri($uri));
 
         $this->tag->addAttribute('rel', 'canonical');
         $this->tag->addAttribute('href', $uri, false);
 
         $renderedTag = $this->tag->render();
 
-        if (1 === (int) $GLOBALS['TSFE']->config['config']['disableAllHeaderCode']) {
+        if (VersionUtility::isCoreAtLeast13()) {
+            /** @var FrontendTypoScript|null $typoScript */
+            $typoScript = $request->getAttribute('frontend.typoscript');
+            $config = $typoScript?->getConfigArray() ?? [];
+        } else {
+            /** @var array $config */
+            $config = RequestResolver::getTypoScriptFrontendController()?->config['config'] ?? [];
+        }
+
+        if (!empty($config['disableAllHeaderCode'])) {
             return $renderedTag;
         }
 

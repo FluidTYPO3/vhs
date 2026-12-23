@@ -11,7 +11,7 @@ variable.register.get ViewHelper `<vhs:variable.register.get>`
 Variable\Register: Get
 ======================
 
-ViewHelper used to read the value of a TSFE-register
+Reads a named value from the current TypoScript register.
 Can be used to read names of variables which contain dynamic parts:
 
 ::

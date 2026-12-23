@@ -13,6 +13,7 @@ use FluidTYPO3\Vhs\Proxy\SiteFinderProxy;
 use FluidTYPO3\Vhs\Traits\ArrayConsumingViewHelperTrait;
 use FluidTYPO3\Vhs\Traits\TagViewHelperCompatibility;
 use FluidTYPO3\Vhs\Utility\ContentObjectFetcher;
+use FluidTYPO3\Vhs\Utility\ContextUtility;
 use FluidTYPO3\Vhs\Utility\CoreUtility;
 use FluidTYPO3\Vhs\Utility\RequestResolver;
 use FluidTYPO3\Vhs\Utility\VersionUtility;
@@ -138,7 +139,7 @@ class LanguageMenuViewHelper extends AbstractTagBasedViewHelper
 
     public function render(): string
     {
-        if (!is_object($GLOBALS['TSFE']->sys_page)) {
+        if (!ContextUtility::isFrontend()) {
             return '';
         }
         /** @var ContentObjectRenderer|null $contentObject */
@@ -340,15 +341,11 @@ class LanguageMenuViewHelper extends AbstractTagBasedViewHelper
         // get the languages actually available on this page
         $languageUids = $this->getSystemLanguageUids();
 
-        if (class_exists(LanguageAspect::class)) {
-            /** @var Context $context */
-            $context = GeneralUtility::makeInstance(Context::class);
-            /** @var LanguageAspect $languageAspect */
-            $languageAspect = $context->getAspect('language');
-            $languageUid = $languageAspect->getId();
-        } else {
-            $languageUid = $GLOBALS['TSFE']->sys_language_uid;
-        }
+        /** @var Context $context */
+        $context = GeneralUtility::makeInstance(Context::class);
+        /** @var LanguageAspect $languageAspect */
+        $languageAspect = $context->getAspect('language');
+        $languageUid = $languageAspect->getId();
 
         foreach ($languageMenu as $key => $value) {
             $current = $languageUid === (int) $key ? 1 : 0;
@@ -379,42 +376,6 @@ class LanguageMenuViewHelper extends AbstractTagBasedViewHelper
         }
 
         return $languageMenu;
-    }
-
-    /**
-     * Get the list of languages from the sys_language table.
-     */
-    protected function getLanguagesFromSysLanguage(array $limitLanguages): array
-    {
-        // add default language
-        $result[0] = [
-            'label' => $this->arguments['defaultLanguageLabel'] ?? 'English',
-            'flag' => $this->arguments['defaultIsoFlag'] ?? 'gb'
-        ];
-
-        $select = 'uid,title,flag';
-        $from = 'sys_language';
-
-        if (!empty($limitLanguages)) {
-            $sysLanguage = $GLOBALS['TSFE']->cObj->getRecords(
-                $from,
-                ['selectFields' => $select, 'pidInList' => 'root', 'uidInList' => implode(',', $limitLanguages)]
-            );
-        } else {
-            $sysLanguage = $GLOBALS['TSFE']->cObj->getRecords(
-                $from,
-                ['selectFields' => $select, 'pidInList' => 'root']
-            );
-        }
-
-        foreach ($sysLanguage as $value) {
-            $result[$value['uid']] = [
-                'label' => $value['title'],
-                'flag' => $value['flag'],
-            ];
-        }
-
-        return $result;
     }
 
     /**
@@ -489,7 +450,7 @@ class LanguageMenuViewHelper extends AbstractTagBasedViewHelper
         $pageUid = $this->arguments['pageUid'];
         $pageUid = (int) $pageUid;
         if (0 === $pageUid) {
-            $pageUid = $GLOBALS['TSFE']->id;
+            $pageUid = RequestResolver::getPageUid();
         }
 
         return (int) $pageUid;
