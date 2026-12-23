@@ -8,9 +8,11 @@ use FluidTYPO3\Vhs\ViewHelpers\Condition\Page\HasSubpagesViewHelper;
 use FluidTYPO3\Vhs\ViewHelpers\Menu\AbstractMenuViewHelper;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\NormalizedParams;
+use TYPO3\CMS\Core\TypoScript\AST\Node\ChildNodeInterface;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\ContentObject\RegisterStack;
 
 class FrameworkViewHelperTest extends AbstractFunctionalViewHelperCase
 {
@@ -22,20 +24,15 @@ class FrameworkViewHelperTest extends AbstractFunctionalViewHelperCase
             ->getMock();
         $normalizedParams->method('getSiteUrl')->willReturn('https://example.test/');
 
-        $attributes = ['normalizedParams' => $normalizedParams];
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setSetupArray(['config.' => ['forceAbsoluteUrls' => true]]);
 
-        if (VersionUtility::isCoreAtLeast14()) {
-            $attributes['frontend.typoscript'] = new FrontendTypoScript(new RootNode(), [], [], []);
-            $attributes['frontend.typoscript']->setSetupArray(['config.' => ['forceAbsoluteUrls' => true]]);
-
-            $attributes['normalizedParams'] = $this->getMockBuilder(NormalizedParams::class)
-                ->onlyMethods(['getSiteUrl'])
-                ->disableOriginalConstructor()
-                ->getMock();
-            $attributes['normalizedParams']->method('getSiteUrl')->willReturn('https://example.test/');
-        }
-
-        $request = $this->createFrontendRequest($attributes);
+        $request = $this->createFrontendRequest(
+            [
+                'normalizedParams' => $normalizedParams,
+                'frontend.typoscript' => $frontendTypoScript,
+            ]
+        );
 
         self::assertSame(
             'https://example.test/path/?foo=bar|https://example.test/path/?foo=bar|https://example.test/',
@@ -64,15 +61,27 @@ class FrameworkViewHelperTest extends AbstractFunctionalViewHelperCase
         $controller = $this->createTypoScriptFrontendControllerStub();
         $controller->tmpl->setup['plugin.']['tx_vhs.']['settings.']['prependPath'] = '/static/';
 
-        $request = $this->createFrontendRequest(['frontend.controller' => $controller]);
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setSetupArray(
+            ['plugin.' => ['tx_vhs.' => ['settings.' => ['prependPath' => '/static/']]]]
+        );
+
+        $request = $this->createFrontendRequest(
+            [
+                'frontend.controller' => $controller,
+                'frontend.typoscript' => $frontendTypoScript,
+            ]
+        );
 
         self::assertSame('/static/', $this->executeTemplateWithRequest('<v:page.staticPrefix />', $request));
     }
 
-    public function testTsfeRegisterSetAndGetUseFrontendControllerFromRequest(): void
+    public function testRegisterViewHelpersUseTheFrontendRequest(): void
     {
-        $controller = $this->createTypoScriptFrontendControllerStub();
-        $request = $this->createFrontendRequest(['frontend.controller' => $controller]);
+        $attributes = VersionUtility::isCoreAtLeast14()
+            ? ['frontend.register.stack' => new RegisterStack()]
+            : ['frontend.controller' => $this->createTypoScriptFrontendControllerStub()];
+        $request = $this->createFrontendRequest($attributes);
 
         $source = '<v:variable.register.set name="direct" value="value" />'
             . '<v:variable.register.set name="body">body-value</v:variable.register.set>'

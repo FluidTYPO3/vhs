@@ -11,10 +11,10 @@ variable.register.set ViewHelper `<vhs:variable.register.set>`
 Variable\Register: Set
 ======================
 
-Sets a single register in the TSFE-register.
+Sets a named value in the current TypoScript register.
 
-Using as `{value -> v:variable.register.set(name: 'myVar')}` makes $GLOBALS["TSFE"]->register['myVar']
-contain `{value}`.
+Use ``{value -> v:variable.register.set(name: 'myVar')}`` to store ``{value}`` under ``myVar``.
+TYPO3 v14 accepts only scalar values in its register.
 
 
 .. _fluidtypo3-vhs-variable-register-set_arguments:

@@ -86,4 +86,4 @@ setIndexedDocTitle
 :aspect:`Required`
    false
 :aspect:`Description`
-   Set indexed doc title to title
+   Legacy indexed title override. Deprecated on current TYPO3 versions. Requires TSFE indexedDocTitle.
