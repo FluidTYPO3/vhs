@@ -7812,7 +7812,7 @@ a fully controllable way.
       </xsd:attribute>
       <xsd:attribute type="xsd:boolean" name="setIndexedDocTitle" default="false">
         <xsd:annotation>
-          <xsd:documentation><![CDATA[Set indexed doc title to title]]></xsd:documentation>
+          <xsd:documentation><![CDATA[Legacy indexed title override. Deprecated on current TYPO3 versions. Requires TSFE indexedDocTitle.]]></xsd:documentation>
         </xsd:annotation>
       </xsd:attribute>
     </xsd:complexType>
@@ -9943,7 +9943,7 @@ Implementation of `preg_match' for Fluid.
     <xsd:annotation>
       <xsd:documentation><![CDATA[### Variable\Register: Get
 
-ViewHelper used to read the value of a TSFE-register
+Reads a named value from the current TypoScript register.
 Can be used to read names of variables which contain dynamic parts:
 
 ```
@@ -9967,10 +9967,10 @@ Can be used to read names of variables which contain dynamic parts:
     <xsd:annotation>
       <xsd:documentation><![CDATA[### Variable\Register: Set
 
-Sets a single register in the TSFE-register.
+Sets a named value in the current TypoScript register.
 
-Using as `{value -> v:variable.register.set(name: 'myVar')}` makes $GLOBALS["TSFE"]->register['myVar']
-contain `{value}`.
+Use `{value -> v:variable.register.set(name: 'myVar')}` to store `{value}` under `myVar`.
+TYPO3 v14 accepts only scalar values in its register.
 /]]></xsd:documentation>
     </xsd:annotation>
     <xsd:complexType mixed="true">

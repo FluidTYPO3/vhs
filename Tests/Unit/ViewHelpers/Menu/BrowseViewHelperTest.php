@@ -9,13 +9,25 @@ namespace FluidTYPO3\Vhs\Tests\Unit\ViewHelpers\Menu;
  */
 
 use FluidTYPO3\Vhs\Service\PageService;
-use FluidTYPO3\Vhs\Tests\Unit\ViewHelpers\AbstractViewHelperTest;
 use FluidTYPO3\Vhs\Tests\Unit\ViewHelpers\AbstractViewHelperTestCase;
+use FluidTYPO3\Vhs\Utility\VersionUtility;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
 
 class BrowseViewHelperTest extends AbstractViewHelperTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $controller = null;
+        if (!VersionUtility::isCoreAtLeast13()) {
+            $controller = $this->createMock(TypoScriptFrontendController::class);
+            $controller->id = 2;
+        }
+        $this->simulateRequestWithExtbaseParameters(pageUid: 2, controller: $controller);
+    }
+
     public function testReturnsEmptyStringWithoutPages(): void
     {
         $pageService = $this->getMockBuilder(PageService::class)
@@ -27,8 +39,6 @@ class BrowseViewHelperTest extends AbstractViewHelperTestCase
             'currentPageUid' => 2,
             'usePageTitles' => true,
         ];
-
-        $GLOBALS['TSFE'] = (object) ['id' => 2];
 
         $subject = $this->buildViewHelperInstance($arguments);
         $subject->injectPageService($pageService);
@@ -48,8 +58,6 @@ class BrowseViewHelperTest extends AbstractViewHelperTestCase
             'usePageTitles' => true,
             'as' => '',
         ];
-
-        $GLOBALS['TSFE'] = (object) ['id' => 2];
 
         $subject = $this->buildViewHelperInstance($arguments);
         $subject->injectPageService($pageService);
@@ -93,11 +101,6 @@ class BrowseViewHelperTest extends AbstractViewHelperTestCase
             'currentPageUid' => 2,
             'usePageTitles' => true,
         ];
-
-        $GLOBALS['TSFE'] = $this->getMockBuilder(TypoScriptFrontendController::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-        $GLOBALS['TSFE']->id = 2;
 
         $subject = $this->buildViewHelperInstance($arguments);
         $subject->injectPageService($pageService);

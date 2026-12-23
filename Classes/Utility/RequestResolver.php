@@ -18,6 +18,8 @@ use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\CMS\Frontend\Cache\CacheInstruction;
+use TYPO3\CMS\Frontend\ContentObject\Register;
+use TYPO3\CMS\Frontend\ContentObject\RegisterStack;
 use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
 use TYPO3\CMS\Frontend\Page\PageInformation;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
@@ -125,6 +127,31 @@ class RequestResolver
         /** @var TypoScriptFrontendController|null $controller */
         $controller = is_object($GLOBALS['TSFE'] ?? null) ? $GLOBALS['TSFE'] : null;
         return $controller;
+    }
+
+    public static function getRegisterValue(string $name): mixed
+    {
+        $register = self::getCurrentRegister();
+        if (class_exists(Register::class) && $register instanceof Register) {
+            return $register->get($name);
+        }
+        return $register instanceof TypoScriptFrontendController ? ($register->register[$name] ?? null) : null;
+    }
+
+    /**
+     * @throws \InvalidArgumentException If a non-scalar value is passed to the TYPO3 v14 register.
+     */
+    public static function setRegisterValue(string $name, mixed $value): void
+    {
+        $register = self::getCurrentRegister();
+        if (class_exists(Register::class) && $register instanceof Register) {
+            if (!is_scalar($value)) {
+                throw new \InvalidArgumentException('TYPO3 v14 register values must be scalar.');
+            }
+            $register->set($name, $value);
+        } elseif ($register instanceof TypoScriptFrontendController) {
+            $register->register[$name] = $value;
+        }
     }
 
     public static function getPageInformation(): ?PageInformation
@@ -252,6 +279,19 @@ class RequestResolver
         }
         if (($parameters = $request->getAttribute('extbase')) instanceof ExtbaseRequestParameters) {
             return $parameters->{$method}();
+        }
+        return null;
+    }
+
+    private static function getCurrentRegister(): ?object
+    {
+        $request = self::getRequestOrNull();
+        $stack = $request?->getAttribute('frontend.register.stack');
+        if (class_exists(RegisterStack::class) && $stack instanceof RegisterStack) {
+            return $stack->current();
+        }
+        if ($request !== null && VersionUtility::isCoreBelow14()) {
+            return self::getTypoScriptFrontendController();
         }
         return null;
     }

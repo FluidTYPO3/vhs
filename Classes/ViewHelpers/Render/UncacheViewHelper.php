@@ -11,7 +11,6 @@ namespace FluidTYPO3\Vhs\ViewHelpers\Render;
 use FluidTYPO3\Vhs\Core\ViewHelper\AbstractViewHelper;
 use FluidTYPO3\Vhs\Utility\ContentObjectFetcher;
 use FluidTYPO3\Vhs\Utility\RequestResolver;
-use FluidTYPO3\Vhs\View\UncacheContentObject;
 use FluidTYPO3\Vhs\View\UncacheTemplateView;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
@@ -75,9 +74,6 @@ class UncacheViewHelper extends AbstractViewHelper
             $partialArguments['settings'] = $templateVariableContainer->get('settings');
         }
 
-        $substKey = 'INT_SCRIPT.' . $GLOBALS['TSFE']->uniqueHash();
-        $content = '<!--' . $substKey . '-->';
-
         $request = RequestResolver::resolveRequestFromRenderingContext($renderingContext);
 
         if (class_exists(ExtbaseRequestParameters::class) && method_exists($request, 'getAttribute')) {
@@ -108,14 +104,13 @@ class UncacheViewHelper extends AbstractViewHelper
 
         $contentObjectRenderer = static::getContentObject();
 
-        $content = $contentObjectRenderer->cObjGetSingle(
+        return $contentObjectRenderer->cObjGetSingle(
             'COA_INT',
             [
                 '10' => 'USER',
                 '10.' => $conf,
             ]
         );
-        return $content;
     }
 
     protected static function getContentObject(): ContentObjectRenderer

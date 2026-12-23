@@ -9,16 +9,16 @@ namespace FluidTYPO3\Vhs\ViewHelpers\Variable\Register;
  */
 
 use FluidTYPO3\Vhs\Core\ViewHelper\AbstractViewHelper;
-use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
+use FluidTYPO3\Vhs\Utility\RequestResolver;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
 /**
  * ### Variable\Register: Set
  *
- * Sets a single register in the TSFE-register.
+ * Sets a named value in the current TypoScript register.
  *
- * Using as `{value -> v:variable.register.set(name: 'myVar')}` makes $GLOBALS["TSFE"]->register['myVar']
- * contain `{value}`.
+ * Use `{value -> v:variable.register.set(name: 'myVar')}` to store `{value}` under `myVar`.
+ * TYPO3 v14 accepts only scalar values in its register.
  */
 class SetViewHelper extends AbstractViewHelper
 {
@@ -41,12 +41,10 @@ class SetViewHelper extends AbstractViewHelper
         \Closure $renderChildrenClosure,
         RenderingContextInterface $renderingContext
     ) {
-        /** @var mixed $value */
+        /** @var string $name */
+        $name = $arguments['name'];
         $value = $arguments['value'] ?? $renderChildrenClosure();
-        if (!$GLOBALS['TSFE'] instanceof TypoScriptFrontendController) {
-            return null;
-        }
-        $GLOBALS['TSFE']->register[$arguments['name']] = $value;
+        RequestResolver::setRegisterValue($name, $value);
         return null;
     }
 }

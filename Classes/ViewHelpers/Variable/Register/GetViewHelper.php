@@ -9,13 +9,13 @@ namespace FluidTYPO3\Vhs\ViewHelpers\Variable\Register;
  */
 
 use FluidTYPO3\Vhs\Core\ViewHelper\AbstractViewHelper;
-use TYPO3\CMS\Frontend\Controller\TypoScriptFrontendController;
+use FluidTYPO3\Vhs\Utility\RequestResolver;
 use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
 
 /**
  * ### Variable\Register: Get
  *
- * ViewHelper used to read the value of a TSFE-register
+ * Reads a named value from the current TypoScript register.
  * Can be used to read names of variables which contain dynamic parts:
  *
  * ```
@@ -50,9 +50,6 @@ class GetViewHelper extends AbstractViewHelper
     ) {
         /** @var string $name */
         $name = $arguments['name'] ?? $renderChildrenClosure();
-        if (!($GLOBALS['TSFE'] ?? null) instanceof TypoScriptFrontendController) {
-            return null;
-        }
-        return $GLOBALS['TSFE']->register[$name] ?? null;
+        return RequestResolver::getRegisterValue($name);
     }
 }

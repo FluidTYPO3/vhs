@@ -13,8 +13,6 @@ use FluidTYPO3\Vhs\Traits\PageRecordViewHelperTrait;
 use FluidTYPO3\Vhs\Traits\TagViewHelperCompatibility;
 use FluidTYPO3\Vhs\Traits\TemplateVariableViewHelperTrait;
 use FluidTYPO3\Vhs\Utility\RequestResolver;
-use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\Request;
@@ -153,7 +151,7 @@ class LinkViewHelper extends AbstractTagBasedViewHelper
         // Get page via pageUid argument or current id
         $pageUid = (int) $pageUid;
         if (0 === $pageUid) {
-            $pageUid = $GLOBALS['TSFE']->id;
+            $pageUid = RequestResolver::getPageUid();
         }
 
         $showAccessProtected = (bool) $this->arguments['showAccessProtected'];
@@ -173,16 +171,7 @@ class LinkViewHelper extends AbstractTagBasedViewHelper
             }
         }
 
-        // Do not render the link, if the page should be hidden
-        if (class_exists(LanguageAspect::class)) {
-            /** @var Context $context */
-            $context = GeneralUtility::makeInstance(Context::class);
-            /** @var LanguageAspect $languageAspect */
-            $languageAspect = $context->getAspect('language');
-            $currentLanguageUid = $languageAspect->getId();
-        } else {
-            $currentLanguageUid = $GLOBALS['TSFE']->sys_language_uid;
-        }
+        $currentLanguageUid = RequestResolver::getLanguage()->getLanguageId();
 
         $hidePage = $this->pageService->hidePageForLanguageUid($page, $currentLanguageUid);
         if ($hidePage) {
